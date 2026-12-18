@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>For Agrima ❤️ Rose & Heart</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #1b0614 0%, #060108 100%);
+      font-family: 'Segoe UI', sans-serif;
+    }
+    #hud {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      color: #fbcfe8;
+      font-size: 12px;
+      line-height: 1.5;
+      pointer-events: none;
+      z-index: 10;
+    }
+    #hud b { font-size: 20px; color: #fff; }
+    #centerTitle {
+      position: fixed;
+      bottom: 85px;
+      width: 100%;
+      text-align: center;
+      pointer-events: none;
+      z-index: 10;
+    }
+    #centerTitle h1 {
+      margin: 0;
+      font-size: 32px;
+      letter-spacing: 3px;
+      color: #fff;
+      text-shadow: 0 0 12px #ff2a85, 0 0 28px #ff2a85;
+    }
+    #centerTitle p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: #f9a8d4;
+      letter-spacing: 1.5px;
+    }
+    #toggleBtn {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(135deg, #ff1e56, #ff5e9c);
+      color: #fff;
+      border: none;
+      padding: 12px 26px;
+      border-radius: 30px;
+      font-size: 14px;
+      font-weight: bold;
+      letter-spacing: 1px;
+      box-shadow: 0 0 20px rgba(255, 30, 86, 0.6);
+      cursor: pointer;
+      z-index: 20;
+    }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div>love notes<br><b id="count">0</b></div>
+    <div style="margin-top:6px;">for<br><b>Agrima ❤️</b></div>
+  </div>
+
+  <div id="centerTitle">
+    <h1>AGRIMA</h1>
+    <p id="subText">Forever & Always • Rose to Heart</p>
+  </div>
+
+  <button id="toggleBtn">Tap: Rose ↔ Heart</button>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com",
+        "three/addons/": "https://unpkg.com"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const phrases = [
+      "Agrima ❤️", "I love you Agrima", "Meri Jaan Agrima", "Ti amo Agrima",
+      "Je t'aime", "사랑해 Agrima", "愛してる", "Seni seviyorum",
+      "Te amo", "Ich liebe dich", "मैं तुमसे प्यार करता हूँ", "હું તને પ્રેમ કરું છું",
+      "Forever Yours", "My Heart", "Agrima ✨", "Always You"
+    ];
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 100);
+    camera.position.set(0, 1.2, 10.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.enablePan = false;
+
+    // Cache textures so mobile phone stays super smooth (60fps)
+    const textureCache = {};
+    function getTextTexture(text, color) {
+      const key = text + color;
+      if (textureCache[key]) return textureCache[key];
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      ctx.font = text.includes('Agrima') ? 'bold 28px sans-serif' : '600 22px sans-serif';
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 8;
+      ctx.fillText(text, 128, 42);
+      const tex = new THREE.CanvasTexture(canvas);
+      textureCache[key] = tex;
+      return tex;
+    }
+
+    function createWordSprite(text, color, isHighlight = false) {
+      const mat = new THREE.SpriteMaterial({
+        map: getTextTexture(text, color),
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const sprite = new THREE.Sprite(mat);
+      const scale = isHighlight ? 1.55 : 1.15;
+      sprite.scale.set(scale, scale * 0.25, 1);
+      return sprite;
+    }
+
+    const group = new THREE.Group();
+    scene.add(group);
+
+    const items = [];
+    const totalPoints = 720; // Perfect density for smooth phone performance
+    const rosePalette = ['#ff1e56', '#ff4d79', '#ff85a1', '#ffb3c6', '#ff0a54'];
+
+    for (let i = 0; i < totalPoints; i++) {
+      const text = phrases[i % phrases.length];
+      const isName = text.includes('Agrima');
+      const isStem = i >= 620;
+
+      const color = isStem
+        ? '#4ade80'
+        : isName
+          ? '#ffffff'
+          : rosePalette[i % rosePalette.length];
+
+      const sprite = createWordSprite(text, color, isName);
+
+      // 1. ROSE COORDINATES (Spiral Rose Petals + Stem)
+      let rx, ry, rz;
+      if (!isStem) {
+        const t = i / 620;
+        const angle = i * 2.39996; // Golden angle spiral
+        const layer = Math.floor(t * 7);
+        const radius = 0.35 + Math.pow(t, 0.75) * 3.1;
+        const cup = Math.sin(t * Math.PI) * 1.35 - t * 0.9;
+        const petalWave = Math.sin(angle * 5 + layer) * 0.25 * t;
+        rx = Math.cos(angle) * (radius + petalWave);
+        ry = cup + 1.1;
+        rz = Math.sin(angle) * (radius + petalWave);
+      } else {
+        const st = (i - 620) / 100;
+        rx = Math.sin(st * 6) * 0.15;
+        ry = -0.2 - st * 3.6;
+        rz = Math.cos(st * 6) * 0.15;
+      }
+
+      // 2. 3D HEART COORDINATES (Parametric Heart)
+      const u = (i / totalPoints) * Math.PI * 2;
+      const v = ((i * 17) % 100) / 100; // Spread inside & shell
+      const shell = 0.55 + 0.45 * Math.cbrt(v);
+      const hxRaw = 16 * Math.pow(Math.sin(u), 3);
+      const hyRaw = 13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u);
+      const zSpread = (Math.sin(i * 1.7) * 1.4) * (1 - Math.abs(Math.cos(u)) * 0.4);
+
+      const hx = hxRaw * 0.21 * shell;
+      const hy = hyRaw * 0.21 * shell + 0.6;
+      const hz = zSpread * shell;
+
+      sprite.position.set(rx, ry, rz);
+      group.add(sprite);
+
+      items.push({
+        sprite,
+        rose: new THREE.Vector3(rx, ry, rz),
+        heart: new THREE.Vector3(hx, hy, hz)
+      });
+    }
+
+    document.getElementById('count').textContent = totalPoints.toLocaleString();
+
+    // Auto & Manual Morph Toggle (0 = Rose, 1 = Heart)
+    let targetMode = 0;
+    let morphProgress = 0;
+    let autoSwitch = true;
+
+    const btn = document.getElementById('toggleBtn');
+    const subText = document.getElementById('subText');
+
+    btn.addEventListener('click', () => {
+      autoSwitch = false;
+      targetMode = targetMode === 0 ? 1 : 0;
+      subText.textContent = targetMode === 1 ? 'My Heart Beats For You ❤️' : 'A Blooming Rose For Agrima 🌹';
+    });
+
+    // Auto switch every 5 seconds until user taps button
+    setInterval(() => {
+      if (!autoSwitch) return;
+      targetMode = targetMode === 0 ? 1 : 0;
+      subText.textContent = targetMode === 1 ? 'My Heart Beats For You ❤️' : 'A Blooming Rose For Agrima 🌹';
+    }, 5000);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+
+      // Smooth transition between Rose and Heart
+      morphProgress += (targetMode - morphProgress) * 0.04;
+
+      // Gentle heartbeat pulse when in Heart mode
+      const beat = 1 + Math.sin(elapsed * 5) * 0.04 * morphProgress;
+
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        item.sprite.position.lerpVectors(item.rose, item.heart, morphProgress);
+        item.sprite.position.multiplyScalar(beat);
+      }
+
+      group.rotation.y += 0.006;
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
